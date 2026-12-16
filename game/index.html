@@ -326,6 +326,9 @@ function render(){
   const boxes=idx.map(i=>'<span class="box">'+(found.has(i)?'✓':'')+'</span>').join('');
   const full=idx.every(i=>found.has(i));
   return '<span class="cat">'+cat+' '+boxes+(full?'<span class="stamp">DONE</span>':'')+'</span>'}).join('');
+ // rebuilding the buttons must not drop keyboard focus to BODY
+ const ae=document.activeElement;
+ const focusIdx=ae&&ae.parentNode===$('controls')?[...$('controls').children].indexOf(ae):-1;
  $('controls').innerHTML='';
  LEVELS.forEach((l,i)=>{const b=document.createElement('button');b.textContent=(i+1)+'. '+l.name.split('·')[1].trim();
   b.disabled=i>=unlocked;b.className=i===level?'on':'';b.onclick=()=>start(i);$('controls').appendChild(b)});
@@ -336,6 +339,9 @@ function render(){
  mk(muted?'🔇 Muted':'🔊 Sound',()=>{muted=!muted;render()});
  mk(calm?'Calm motion: on':'Calm motion: off',()=>{calm=!calm;render()});
  mk('↺ Restart stall',()=>start(level));
+ if(focusIdx>=0){const nb=$('controls').children[focusIdx];
+  if(nb&&!nb.disabled)nb.focus();
+  else if($('controls').children[4])$('controls').children[4].focus()}
 }
 function togglePause(){if(done)return;paused=!paused;
  if(paused)clockBase=secs;else clockT0=Date.now();render()}
