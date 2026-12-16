@@ -29,8 +29,8 @@ button:disabled{opacity:.45;cursor:default}button.on{background:#274b3f;color:#f
 <div id="remain">11 left</div></header>
 <div id="hud"></div>
 <div class="panels">
-<div class="panel"><h2 id="ltitle">Morning stall</h2><canvas id="left" width="600" height="440"></canvas></div>
-<div class="panel"><h2 id="rtitle">Closing time</h2><canvas id="right" width="600" height="440"></canvas></div>
+<div class="panel"><h2 id="ltitle">Morning stall</h2><canvas id="left" width="600" height="440" role="img" aria-label="Morning stall picture. Click a change, or use the arrow keys and Enter."></canvas></div>
+<div class="panel"><h2 id="rtitle">Closing time</h2><canvas id="right" width="600" height="440" role="img" aria-label="Closing-time stall picture. Click a change, or use the arrow keys and Enter."></canvas></div>
 </div>
 <div id="checklist"></div>
 <div class="controls" id="controls"></div>
@@ -109,9 +109,15 @@ function scene(c,side){
  // bunting under the awning (the sign itself is a difference in stalls 1-2)
  for(let i=0;i<12;i++){c.fillStyle=['#c0392b','#d4ac0d','#2e86c1','#27ae60'][i%4];
   c.beginPath();c.moveTo(36+i*46,132);c.lineTo(76+i*46,132);c.lineTo(56+i*46,156);c.fill()}
- // counter + decoy goods (same both sides)
+ // counter + decoy goods (same both sides); each stall dresses in its
+ // own palette so the three scenes read as vegetable, seafood, flowers
  c.fillStyle='#8a6d3b';c.fillRect(34,318,W-68,18);c.fillStyle='#a8844f';c.fillRect(34,336,W-68,58);
- const cols=['#c0392b','#e67e22','#27ae60','#d4ac0d','#8e5aa8','#2e86c1'];
+ c.strokeStyle='#00000026';c.lineWidth=2;
+ for(let i=1;i<4;i++){c.beginPath();c.moveTo(34,336+i*15);c.lineTo(W-34,336+i*15);c.stroke()}
+ for(let i=1;i<8;i++){c.beginPath();c.moveTo(34+i*66,336);c.lineTo(34+i*66,394);c.stroke()}
+ const cols=[['#c0392b','#e67e22','#27ae60','#d4ac0d','#7dcea0','#cb4335'],
+  ['#2e86c1','#5d8aa8','#aed6f1','#e67e6b','#48c9b0','#d6eaf8'],
+  ['#e75480','#a04a7a','#f4d03f','#f5b7d0','#8e5aa8','#fdfefe']][level];
  for(let i=0;i<14;i++){const x=58+i*38,y=306-(i%3)*7;circ(c,x,y,13,cols[(i+level)%6]);circ(c,x-4,y-4,4,'#ffffff55')}
  for(let i=0;i<8;i++){c.fillStyle=cols[(i*2+level)%6];rr(c,52+i*66,352,44,30,4);c.fill();c.strokeStyle='#00000033';c.stroke()}
  // hanging bulbs decoy row
@@ -120,8 +126,8 @@ function scene(c,side){
  // dense market dressing, identical on both sides (seeded): price-tag row,
  // stacked goods, hanging lanterns, keeper/customer silhouettes, wet ground
  const dr=seeded(991+level*131);
- for(let i=0;i<11;i++){const x=52+i*50,y=196+(i%2)*14;c.fillStyle='#fffdf4';c.strokeStyle='#8a6d3b';c.lineWidth=2;
-  rr(c,x-17,y-12,34,24,4);c.fill();c.stroke();txt(c,(2+((dr()*8)|0))+'.'+((dr()*9)|0),x,y,12,'#7a4a1f')}
+ for(let i=0;i<11;i++){const x=52+i*50,y=192+(i%2)*13;c.fillStyle='#fffdf4';c.strokeStyle='#8a6d3b';c.lineWidth=2;
+  rr(c,x-15,y-10,30,20,4);c.fill();c.stroke();txt(c,(2+((dr()*8)|0))+'.'+((dr()*9)|0),x,y,11,'#7a4a1f')}
  for(let i=0;i<16;i++){const x=44+i*34,y=262-(i%4)*9;circ(c,x,y,11,cols[(i*3+level)%6]);circ(c,x-3,y-3,3,'#ffffff66');
   c.strokeStyle='#00000022';c.beginPath();c.arc(x,y,11,0,7);c.stroke()}
  for(let i=0;i<7;i++){const x=66+i*78;c.strokeStyle='#6d4c2f';c.beginPath();c.moveTo(x,128);c.lineTo(x,142);c.stroke();
@@ -137,8 +143,10 @@ function scene(c,side){
  // found rings + numbered flags
  L.diffs.forEach((d,i)=>{if(!found.has(i))return;const x=d.x*W,y=d.y*H;
   c.strokeStyle='#d9a441';c.lineWidth=5;c.beginPath();c.arc(x,y,d.r*W*.82,0,7);c.stroke();
-  c.fillStyle='#fff';rr(c,x+d.r*W*.55,y-d.r*W*.95,26,22,5);c.fill();c.strokeStyle='#b03a2e';c.lineWidth=2;c.stroke();
-  txt(c,String(i+1),x+d.r*W*.55+13,y-d.r*W*.95+11,14,'#b03a2e');
+  // numbered flag stays inside the picture even for the top-row signs
+  const fx=Math.min(W-30,Math.max(2,x+d.r*W*.55)),fy=Math.max(2,y-d.r*W*.95);
+  c.fillStyle='#fff';rr(c,fx,fy,26,22,5);c.fill();c.strokeStyle='#b03a2e';c.lineWidth=2;c.stroke();
+  txt(c,String(i+1),fx+13,fy+11,14,'#b03a2e');
   txt(c,'✓',x-d.r*W*.62,y-d.r*W*.72,20,'#1e8449')});
  if(hintMark&&hintMark.side===side){const x=hintMark.x*W,y=hintMark.y*H;c.fillStyle='#b03a2e';
   c.beginPath();c.moveTo(x,y-46);c.lineTo(x-15,y-72);c.lineTo(x+15,y-72);c.fill();txt(c,'?',x,y-60,16,'#fff')}
@@ -174,6 +182,10 @@ function drawDiff(c,d,side){
  case 'crate':case 'bluecrate':case 'bamboo':{const n=right?d.b:d.a;
   for(let i=0;i<n;i++){const yy=r*.55-i*r*.52;c.fillStyle=d.kind==='bluecrate'?'#2e86c1':d.kind==='bamboo'?'#c9a35c':'#a8844f';
    rr(c,-r*.85,yy-r*.42,r*1.7,r*.5,4);c.fill();c.stroke();
+   if(d.kind==='bamboo'){c.strokeStyle='#8a6d3b';for(let j=1;j<5;j++){c.beginPath();
+     c.moveTo(-r*.85+j*r*.34,yy-r*.42);c.lineTo(-r*.85+j*r*.34,yy+r*.08);c.stroke()}
+    c.strokeStyle='#1e8449';c.lineWidth=4;for(let j=0;j<3;j++){c.beginPath();
+     c.moveTo(-r*.4+j*r*.4,yy-r*.42);c.lineTo(-r*.5+j*r*.45,yy-r*.72);c.stroke()}c.lineWidth=3}
    if(d.col)for(let j=0;j<4;j++)circ(c,-r*.55+j*r*.36,yy-r*.42,10,d.col)}break}
  case 'pile':{const layers=right?d.b:d.a;for(let i=0;i<layers;i++)for(let j=0;j<layers-i;j++)
   circ(c,-r*.5+j*r*.5+i*r*.25,r*.5-i*r*.42,r*.27,d.col);break}
@@ -193,7 +205,14 @@ function drawDiff(c,d,side){
   else{c.fillStyle='#27ae60';c.beginPath();c.arc(0,r*.25,r*.95,Math.PI,0);c.fill();c.stroke();
    c.fillStyle='#f9f9f9';for(let i=0;i<4;i++){c.beginPath();c.moveTo(0,r*.25);c.arc(0,r*.25,r*.95,Math.PI+i*Math.PI/4,Math.PI+(i+.5)*Math.PI/4);c.fill()}
    c.strokeStyle='#6d4c2f';c.beginPath();c.moveTo(0,r*.25);c.lineTo(0,r*.9);c.stroke()}break}
- case 'apron':{c.fillStyle='#f5cba7';circ(c,0,-r*.62,r*.34,'#f5cba7');c.fillStyle='#2874a6';rr(c,-r*.55,-r*.3,r*1.1,r*1.15,8);c.fill();c.stroke();
+ case 'apron':{circ(c,0,-r*.62,r*.34,'#f5cba7');
+  c.fillStyle='#d4ac0d';c.beginPath();c.ellipse(0,-r*.88,r*.52,r*.16,0,0,7);c.fill();c.stroke();
+  c.beginPath();c.arc(0,-r*.84,r*.34,Math.PI,0);c.fill();c.stroke();
+  circ(c,-r*.12,-r*.62,3,'#21313a');circ(c,r*.12,-r*.62,3,'#21313a');
+  c.strokeStyle='#2874a6';c.lineWidth=9;c.beginPath();c.moveTo(-r*.5,-r*.1);c.lineTo(-r*.78,r*.42);
+  c.moveTo(r*.5,-r*.1);c.lineTo(r*.78,r*.42);c.stroke();c.lineWidth=3;c.strokeStyle='#21313a';
+  c.fillStyle='#2874a6';rr(c,-r*.55,-r*.3,r*1.1,r*1.15,8);c.fill();c.stroke();
+  c.strokeStyle='#f9e79f';c.beginPath();c.moveTo(-r*.3,-r*.3);c.lineTo(0,r*.05);c.lineTo(r*.3,-r*.3);c.stroke();c.strokeStyle='#21313a';
   c.fillStyle='#fff';rr(c,-r*.34,r*.18,r*.68,r*.5,4);c.fill();c.stroke();
   if(right){c.fillStyle='#f9e79f';rr(c,-r*.22,r*.02,r*.44,r*.5,3);c.fill();c.stroke();txt(c,'≡',0,r*.27,18)}
   else{c.fillStyle='#21313a';rr(c,-r*.2,r*.0,r*.4,r*.48,3);c.fill();txt(c,'123',0,r*.24,13,'#7dffa8')}break}
@@ -280,14 +299,15 @@ function drawDiff(c,d,side){
  }
  c.restore();
 }
-const SHOUTS=['Check the {area} — mind the {cat}!','Over by the {area}, count the {cat} again!','Rain washed the {area}; the {cat} changed!','Closing ledger says the {area} {cat} moved!','One more look at the {area}, friend — {cat}!','The {cat} near the {area} is not as it was!'];
+const SHOUTS=['Check the {area} — something in {cat} changed!','Over by the {area}, friend: look at {cat} again!','Rain washed the {area}; one of the {cat} is different!','Closing ledger says {cat}, over at the {area}!','One more look at the {area} — mind the {cat}!','The {cat} near the {area} is not as it was!'];
 function areaOf(d){const v=d.y<.33?'top':d.y<.66?'middle':'bottom',h=d.x<.33?'left':d.x<.66?'centre':'right';return v+'-'+h}
+function hudText(){return 'Time '+Math.floor(secs/60)+':'+String(secs%60).padStart(2,'0')+' · Wrong '+wrong+' (+5s each) · Stallholder shouts left '+hints+'/3'+(best[level]>0?' · Best '+best[level]+'s':'')}
 function render(){
  scene($('left').getContext('2d'),0);scene($('right').getContext('2d'),1);
  const L=LEVELS[level],left=L.diffs.length-found.size;
  $('remain').textContent=done?'0 left ✓':left+' left';
  $('ltitle').textContent=L.name+' — morning';$('rtitle').textContent=L.name+' — closing';
- $('hud').textContent='Time '+Math.floor(secs/60)+':'+String(secs%60).padStart(2,'0')+' · Wrong '+wrong+' (+5s each) · Stallholder shouts left '+hints+'/3'+(best[level]?' · Best '+best[level]+'s':'');
+ $('hud').textContent=hudText();
  const cats={};L.diffs.forEach((d,i)=>{(cats[d.cat]=cats[d.cat]||[]).push(i)});
  $('checklist').innerHTML='<b>Closing checklist</b>'+Object.entries(cats).map(([cat,idx])=>{
   const boxes=idx.map(i=>'<span class="box">'+(found.has(i)?'✓':'')+'</span>').join('');
@@ -298,14 +318,16 @@ function render(){
   b.disabled=i>=unlocked;b.className=i===level?'on':'';b.onclick=()=>start(i);$('controls').appendChild(b)});
  const mk=(label,fn,dis)=>{const b=document.createElement('button');b.textContent=label;b.disabled=!!dis;b.onclick=fn;$('controls').appendChild(b);return b};
  mk(hints>0?'📣 Ask the stallholder ('+hints+')':'Stallholder is busy closing',shout,hints<=0||done);
- mk(paused?'▶ Resume':'⏸ Pause',()=>{paused=!paused;render()});
+ mk(paused?'▶ Resume':'⏸ Pause',()=>{paused=!paused;render()},done);
  mk(muted?'🔇 Muted':'🔊 Sound',()=>{muted=!muted;render()});
  mk(calm?'Calm motion: on':'Calm motion: off',()=>{calm=!calm;render()});
  mk('↺ Restart stall',()=>start(level));
 }
 function start(i){level=i;found=new Set();wrong=0;hints=3;secs=0;done=false;paused=false;hintMark=null;wrongMark=null;
  $('bubble').style.display='none';$('msg').textContent='Find all '+LEVELS[i].diffs.length+' changes before the shutter comes down.';
- clearInterval(timer);timer=setInterval(()=>{if(!paused&&!done){secs++;render()}},1000);render()}
+ // the clock only rewrites the HUD line: rebuilding the buttons every
+ // second would steal keyboard focus from whoever is tabbing through them
+ clearInterval(timer);timer=setInterval(()=>{if(!paused&&!done){secs++;$('hud').textContent=hudText()}},1000);render()}
 function pick(side,x,y){
  if(paused||done)return;cursor={side,x,y};
  const L=LEVELS[level];let bestI=-1,bestD=1e9;
@@ -313,8 +335,8 @@ function pick(side,x,y){
   if(dist<d.r*1.15&&dist<bestD){bestD=dist;bestI=i}});
  if(bestI>=0){found.add(bestI);hintMark=null;beep(880,.18);setTimeout(()=>beep(1174,.2),90);
   $('msg').textContent='✓ Ticked off: '+L.diffs[bestI].cat+' ('+found.size+'/'+L.diffs.length+')';
-  if(found.size===L.diffs.length){done=true;const score=secs+wrong*5;
-   if(!best[level]||score<best[level])best[level]=score;
+  if(found.size===L.diffs.length){done=true;const score=secs; // wrong clicks already added their +5s to the clock
+   if(!(best[level]>0)||score<best[level])best[level]=score;
    unlocked=Math.max(unlocked,Math.min(3,level+2));save();beep(659,.3);
    $('msg').textContent=level===2?'🎉 Market closed! All three stalls ticked off.':'🎉 Shutter down — stall complete in '+score+'s. Next stall unlocked!'}}
  else{ // already-found clicks are free; only true misses cost time
@@ -357,7 +379,7 @@ start(0);
 if(shot==='cover'){[0,1,2,3,4,5,6].forEach(i=>found.add(i));hints=2;secs=74;wrong=1;render()}
 if(shot==='closed'){LEVELS[0].diffs.forEach((d,i)=>found.add(i));done=true;secs=132;wrong=2;render()}
 if(shot==='shout'){start(1);[0,1,2,3,4,5,6,7].forEach(i=>found.add(i));hints=2;secs=96;wrong=1;
- const b=$('bubble');b.textContent='📣 Stallholder: “Over by the bottom-right, count the tools & water again!”';b.style.display='block';
+ const b=$('bubble');b.textContent='📣 Stallholder: “Over by the bottom-right, friend: look at tools & water again!”';b.style.display='block';
  hintMark={side:0,x:.78,y:.46};render()}
 if(shot==='flowers'){start(2);[0,1,2,3,4,5,6,7,8,9].forEach(i=>found.add(i));secs=151;wrong=3;render()}
 window.__game={pick,start,shout,get state(){return{level,found:[...found],wrong,hints,done,unlocked}},LEVELS};

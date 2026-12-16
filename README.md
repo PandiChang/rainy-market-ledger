@@ -44,7 +44,8 @@ synthesised with WebAudio, and can be muted).
 - The stallholder will shout a hint — an area and a category, never the
   exact spot — at most 3 times per stall.
 - Finishing a stall unlocks the next and keeps your best time in
-  `localStorage`; replaying can improve a stall, never double-count it.
+  `localStorage` — the clock already includes each wrong click's
+  5 seconds, counted once; replaying can only improve a stall's best.
 - Pause, mute and calm-motion switches sit under the pictures.
 
 ## Repository layout
