@@ -8,7 +8,10 @@ The rain has just stopped over the morning market, and the stalls are
 closing. The left picture is each stall as it opened; the right is closing
 time. Price tags have been rewritten, crates restacked, a glove has gone
 missing. Find every change and tick it off the closing checklist before
-the shutter comes down.
+the shutter comes down. The stalls are dressed dense — decoy price-tag
+rows, stacked goods, hanging lanterns, keeper silhouettes and wet,
+leaf-strewn ground — and the real changes are small: a tag rewritten
+6.5 to 6.8, one bulb out, one glove gone.
 
 Three stalls, each drawn in code on a canvas — the game itself loads no
 image files (the JPEGs in `screenshots/` are renders of it running):

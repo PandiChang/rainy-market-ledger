@@ -42,9 +42,9 @@ button:disabled{opacity:.45;cursor:default}button.on{background:#274b3f;color:#f
 const W=600,H=440;
 const LEVELS=[
 {name:'Stall 1 · Vegetable stall',sign:'FRESH VEGETABLES',hue:'#3f7d4e',awning:'#3f7d4e',diffs:[
-{x:.14,y:.30,r:.075,cat:'Price tags',kind:'tag',a:'6.5',b:'8.5',shape:1},
-{x:.50,y:.27,r:.075,cat:'Price tags',kind:'tag',a:'3.0',b:'3.8'},
-{x:.84,y:.30,r:.075,cat:'Price tags',kind:'tag',a:'9.9',b:'6.9',under:1},
+{x:.14,y:.30,r:.075,cat:'Price tags',kind:'tag',a:'6.5',b:'6.8',shape:1},
+{x:.50,y:.27,r:.075,cat:'Price tags',kind:'tag',a:'3.0',b:'3.6'},
+{x:.84,y:.30,r:.075,cat:'Price tags',kind:'tag',a:'9.9',b:'9.6',under:1},
 {x:.16,y:.55,r:.085,cat:'Weighing',kind:'scale',a:2,b:3},
 {x:.82,y:.55,r:.085,cat:'Weighing',kind:'panscallion'},
 {x:.15,y:.82,r:.085,cat:'Crates',kind:'crate',a:3,b:2,col:'#c0392b',label:'tomato'},
@@ -61,7 +61,7 @@ const LEVELS=[
 {x:.14,y:.80,r:.08,cat:'Crates & buckets',kind:'bluecrate',a:2,b:3},
 {x:.44,y:.82,r:.075,cat:'Crates & buckets',kind:'bucket'},
 {x:.74,y:.82,r:.08,cat:'Crates & buckets',kind:'foambox'},
-{x:.13,y:.16,r:.07,cat:'Tags & sign',kind:'tag',a:'28',b:'32'},
+{x:.13,y:.16,r:.07,cat:'Tags & sign',kind:'tag',a:'28',b:'26'},
 {x:.50,y:.10,r:.09,cat:'Tags & sign',kind:'signdot'},
 {x:.87,y:.16,r:.07,cat:'Tags & sign',kind:'tagshape'},
 {x:.89,y:.62,r:.065,cat:'Tools & water',kind:'net'},
@@ -95,8 +95,10 @@ function txt(c,s,x,y,size,col,align){c.fillStyle=col||'#21313a';c.font='bold '+s
 function seeded(n){let s=n;return()=>{s=(s*1103515245+12345)%2147483648;return s/2147483648}}
 function scene(c,side){
  const L=LEVELS[level],rnd=seeded(1234+level*77);
- c.fillStyle='#dfe7d8';c.fillRect(0,0,W,H);
- c.fillStyle='#bcd6dd';c.fillRect(0,0,W,300);c.fillStyle='#9db8a4';c.fillRect(0,300,W,140);
+ const sky=c.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#c7dde6');sky.addColorStop(.62,'#dfe7d8');sky.addColorStop(1,'#8fae97');
+ c.fillStyle=sky;c.fillRect(0,0,W,H);
+ c.fillStyle='#9db8a4';c.fillRect(0,300,W,140);
+ c.fillStyle='#ffffff33';for(let i=0;i<7;i++){c.beginPath();c.ellipse(60+i*86,44+(i%3)*17,44,13,0,0,7);c.fill()}
  // distant roofs + puddles (identical both sides)
  c.fillStyle='#7d94a0';for(let i=0;i<6;i++){const x=i*105-10;c.beginPath();c.moveTo(x,150);c.lineTo(x+52,105);c.lineTo(x+104,150);c.fill()}
  c.fillStyle='#8fb6c4';for(let i=0;i<5;i++){c.beginPath();c.ellipse(70+i*120,408-(i%2)*22,52,10,0,0,7);c.fill()}
@@ -115,6 +117,22 @@ function scene(c,side){
  // hanging bulbs decoy row
  c.strokeStyle='#555';c.beginPath();c.moveTo(40,140);c.quadraticCurveTo(300,168,560,140);c.stroke();
  for(let i=0;i<9;i++){const x=70+i*58,y=148+Math.sin(i/8*Math.PI)*13;circ(c,x,y,6,'#ffe9a8');c.strokeStyle='#b7950b';c.stroke()}
+ // dense market dressing, identical on both sides (seeded): price-tag row,
+ // stacked goods, hanging lanterns, keeper/customer silhouettes, wet ground
+ const dr=seeded(991+level*131);
+ for(let i=0;i<11;i++){const x=52+i*50,y=196+(i%2)*14;c.fillStyle='#fffdf4';c.strokeStyle='#8a6d3b';c.lineWidth=2;
+  rr(c,x-17,y-12,34,24,4);c.fill();c.stroke();txt(c,(2+((dr()*8)|0))+'.'+((dr()*9)|0),x,y,12,'#7a4a1f')}
+ for(let i=0;i<16;i++){const x=44+i*34,y=262-(i%4)*9;circ(c,x,y,11,cols[(i*3+level)%6]);circ(c,x-3,y-3,3,'#ffffff66');
+  c.strokeStyle='#00000022';c.beginPath();c.arc(x,y,11,0,7);c.stroke()}
+ for(let i=0;i<7;i++){const x=66+i*78;c.strokeStyle='#6d4c2f';c.beginPath();c.moveTo(x,128);c.lineTo(x,142);c.stroke();
+  c.fillStyle=['#c0392b','#d4ac0d','#a04a7a'][i%3];c.beginPath();c.ellipse(x,156,13,17,0,0,7);c.fill();
+  c.strokeStyle='#00000033';c.beginPath();c.ellipse(x,156,7,17,0,0,7);c.stroke()}
+ c.fillStyle='#274b3f88';[118,482].forEach(x=>{circ(c,x,238,13,'#274b3f88');rr(c,x-15,250,30,52,10);c.fill()});
+ c.fillStyle='#ffffff55';for(let i=0;i<22;i++){const x=dr()*W,y=398+dr()*34;c.beginPath();c.ellipse(x,y,16+dr()*22,3,0,0,7);c.fill()}
+ c.fillStyle='#b7791f';for(let i=0;i<14;i++){const x=dr()*W,y=386+dr()*44;c.save();c.translate(x,y);c.rotate(dr()*3);
+  c.beginPath();c.ellipse(0,0,8,3.4,0,0,7);c.fill();c.restore()}
+ for(let i=0;i<6;i++){const x=58+i*98;c.fillStyle='#6d4c2f';rr(c,x,368,58,26,3);c.fill();
+  c.strokeStyle='#00000044';for(let j=1;j<4;j++){c.beginPath();c.moveTo(x+j*14,368);c.lineTo(x+j*14,394);c.stroke()}}
  L.diffs.forEach(d=>drawDiff(c,d,side));
  // found rings + numbered flags
  L.diffs.forEach((d,i)=>{if(!found.has(i))return;const x=d.x*W,y=d.y*H;
