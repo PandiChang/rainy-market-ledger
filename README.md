@@ -36,9 +36,11 @@ offline: no network requests, no fonts, no audio files (sound is
 synthesised with WebAudio, and can be muted).
 
 - **Mouse:** click a difference in either picture.
-- **Keyboard:** arrow keys or WASD move the magnifier, Tab switches
-  picture, Enter checks, H asks the stallholder, R restarts, 1/2/3
-  change stall.
+- **Keyboard:** arrow keys or WASD move the magnifier, Q switches
+  picture, Enter checks, H asks the stallholder, P pauses, M mutes,
+  C toggles calm motion (on by default if your system prefers reduced
+  motion), R restarts, 1/2/3 change stall. Tab moves through the
+  buttons as usual.
 - A wrong click costs 5 seconds and leaves a red cross; clicking an
   already-found difference is free.
 - The stallholder will shout a hint — an area and a category, never the

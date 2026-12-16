@@ -29,13 +29,13 @@ button:disabled{opacity:.45;cursor:default}button.on{background:#274b3f;color:#f
 <div id="remain">11 left</div></header>
 <div id="hud"></div>
 <div class="panels">
-<div class="panel"><h2 id="ltitle">Morning stall</h2><canvas id="left" width="600" height="440" role="img" aria-label="Morning stall picture. Click a change, or use the arrow keys and Enter."></canvas></div>
-<div class="panel"><h2 id="rtitle">Closing time</h2><canvas id="right" width="600" height="440" role="img" aria-label="Closing-time stall picture. Click a change, or use the arrow keys and Enter."></canvas></div>
+<div class="panel"><h2 id="ltitle">Morning stall</h2><canvas id="left" width="600" height="440" tabindex="0" role="img" aria-label="Morning stall picture. Click a change, or use the arrow keys and Enter."></canvas></div>
+<div class="panel"><h2 id="rtitle">Closing time</h2><canvas id="right" width="600" height="440" tabindex="0" role="img" aria-label="Closing-time stall picture. Click a change, or use the arrow keys and Enter."></canvas></div>
 </div>
 <div id="checklist"></div>
 <div class="controls" id="controls"></div>
-<div id="bubble"></div><div id="msg" aria-live="polite"></div>
-<div class="sub">Click either picture · Arrow keys/WASD move the magnifier, Enter checks · H = ask the stallholder (3 per stall) · R restart · 1/2/3 stalls · Wrong click +5s</div>
+<div id="bubble" aria-live="polite"></div><div id="msg" aria-live="polite"></div>
+<div class="sub">Click either picture · Arrow keys/WASD move the magnifier, Q switches picture, Enter checks · H = ask the stallholder (3 per stall) · P pause · M mute · C calm motion · R restart · 1/2/3 stalls · Wrong click +5s</div>
 </div>
 <script>
 'use strict';
@@ -83,9 +83,15 @@ const LEVELS=[
 {x:.88,y:.84,r:.07,cat:'Vases & tools',kind:'kettle'},
 {x:.24,y:.58,r:.07,cat:'Vases & tools',kind:'bamboo',a:2,b:1},
 {x:.72,y:.56,r:.065,cat:'Vases & tools',kind:'scissors'}]}];
-let level=0,found=new Set(),wrong=0,hints=3,secs=0,timer=null,paused=false,muted=false,calm=false,done=false;
-let cursor={x:-1,y:-1,side:0},hintMark=null,shake=0,wrongMark=null,unlocked=1,best={};
-try{const s=JSON.parse(localStorage.getItem('rainy-market')||'{}');unlocked=Math.min(3,Math.max(1,s.unlocked|0||1));best=s.best||{}}catch(e){}
+let level=0,found=new Set(),wrong=0,hints=3,secs=0,timer=null,paused=false,muted=false,done=false;
+let calm=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+let cursor={x:-1,y:-1,side:0},hintMark=null,wrongMark=null,unlocked=1,best={},shouts=0;
+let clockBase=0,clockT0=Date.now(); // timestamp clock: interval counting loses seconds under load
+try{const s=JSON.parse(localStorage.getItem('rainy-market')||'{}');
+ unlocked=Math.min(3,Math.max(1,s.unlocked|0||1));
+ if(s.best&&typeof s.best==='object'&&!Array.isArray(s.best))
+  for(const k of[0,1,2])if(Number.isFinite(s.best[k])&&s.best[k]>0)best[k]=Math.floor(s.best[k]);
+}catch(e){}
 const $=id=>document.getElementById(id);
 function save(){try{localStorage.setItem('rainy-market',JSON.stringify({unlocked,best}))}catch(e){}}
 function beep(f,d){if(muted)return;try{const A=beep.ctx||(beep.ctx=new(window.AudioContext||window.webkitAudioContext)());if(A.state==='suspended')A.resume();const o=A.createOscillator(),g=A.createGain();o.frequency.value=f;g.gain.setValueAtTime(.12,A.currentTime);g.gain.exponentialRampToValueAtTime(.001,A.currentTime+(d||.15));o.connect(g).connect(A.destination);o.start();o.stop(A.currentTime+(d||.15))}catch(e){}}
@@ -94,6 +100,10 @@ function circ(c,x,y,r,col){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,7);c.fill
 function txt(c,s,x,y,size,col,align){c.fillStyle=col||'#21313a';c.font='bold '+size+'px Georgia,serif';c.textAlign=align||'center';c.textBaseline='middle';c.fillText(s,x,y)}
 function seeded(n){let s=n;return()=>{s=(s*1103515245+12345)%2147483648;return s/2147483648}}
 function scene(c,side){
+ // reset inherited canvas state: without this, stroke widths leak from
+ // the left picture's last difference into the right picture's decoys,
+ // painting unintended micro-differences between the two sides
+ c.save();c.lineWidth=1;c.globalAlpha=1;c.setLineDash([]);c.lineCap='butt';c.lineJoin='miter';
  const L=LEVELS[level],rnd=seeded(1234+level*77);
  const sky=c.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#c7dde6');sky.addColorStop(.62,'#dfe7d8');sky.addColorStop(1,'#8fae97');
  c.fillStyle=sky;c.fillRect(0,0,W,H);
@@ -142,7 +152,9 @@ function scene(c,side){
  L.diffs.forEach(d=>drawDiff(c,d,side));
  // found rings + numbered flags
  L.diffs.forEach((d,i)=>{if(!found.has(i))return;const x=d.x*W,y=d.y*H;
-  c.strokeStyle='#d9a441';c.lineWidth=5;c.beginPath();c.arc(x,y,d.r*W*.82,0,7);c.stroke();
+  c.strokeStyle='#d9a441';c.lineWidth=5;c.beginPath();
+  // squash vertically near the top/bottom edge so the ring is never clipped
+  c.ellipse(x,y,d.r*W*.82,Math.min(d.r*W*.82,y-4,H-y-4),0,0,7);c.stroke();
   // numbered flag stays inside the picture even for the top-row signs
   const fx=Math.min(W-30,Math.max(2,x+d.r*W*.55)),fy=Math.max(2,y-d.r*W*.95);
   c.fillStyle='#fff';rr(c,fx,fy,26,22,5);c.fill();c.strokeStyle='#b03a2e';c.lineWidth=2;c.stroke();
@@ -158,6 +170,7 @@ function scene(c,side){
   c.save();c.translate(300,220);c.rotate(-.08);c.strokeStyle='#ffdf7e';c.lineWidth=6;rr(c,-170,-52,340,104,16);c.stroke();
   txt(c,'CLOSED ✓',0,-14,44,'#ffdf7e');txt(c,'ledger complete',0,28,20,'#fff');c.restore()}
  if(paused){c.fillStyle='#20313acc';c.fillRect(0,0,W,H);txt(c,'PAUSED',300,220,44,'#ffe9a8')}
+ c.restore();
 }
 function drawDiff(c,d,side){
  const x=d.x*W,y=d.y*H,r=d.r*W,right=side===1;
@@ -236,12 +249,12 @@ function drawDiff(c,d,side){
   if(!right){c.strokeStyle='#fff';c.beginPath();for(let i=0;i<4;i++)c.arc(-r*.42+i*r*.28,wy+5,7,Math.PI,0);c.stroke()}break}
  case 'foambox':{c.fillStyle='#fdfefe';rr(c,-r*.85,-r*.1,r*1.7,r*.8,5);c.fill();c.strokeStyle='#aab7b8';c.stroke();
   c.save();if(right){rr(c,-r*.9,-r*.42,r*1.8,r*.34,5);c.fill();c.stroke()}
-  else{c.translate(r*.75,-r*.25);c.rotate(.7);rr(c,-r*.8,-r*.16,r*1.6,r*.32,5);c.fill();c.stroke()}c.restore();
+  else{c.translate(r*.5,-r*.3);c.rotate(.55);rr(c,-r*.625,-r*.15,r*1.25,r*.3,5);c.fill();c.stroke()}c.restore();
   txt(c,'ICE',0,r*.3,15,'#5d8aa8');break}
- case 'net':{const len=right?r*.9:r*1.5;c.strokeStyle='#6d4c2f';c.lineWidth=7;
+ case 'net':{const len=right?r*.65:r*1.05;c.strokeStyle='#6d4c2f';c.lineWidth=7;
   c.beginPath();c.moveTo(-len*.55,len*.55);c.lineTo(len*.3,-len*.3);c.stroke();
-  c.strokeStyle='#2e6f8e';c.lineWidth=3;c.beginPath();c.arc(len*.48,-len*.48,r*.42,0,7);c.stroke();
-  for(let i=-1;i<2;i++){c.beginPath();c.moveTo(len*.48+i*12,-len*.48-r*.4);c.lineTo(len*.48+i*12,-len*.48+r*.4);c.stroke()}break}
+  c.strokeStyle='#2e6f8e';c.lineWidth=3;c.beginPath();c.arc(len*.48,-len*.48,r*.34,0,7);c.stroke();
+  for(let i=-1;i<2;i++){c.beginPath();c.moveTo(len*.48+i*10,-len*.48-r*.32);c.lineTo(len*.48+i*10,-len*.48+r*.32);c.stroke()}break}
  case 'tap':{c.strokeStyle='#7f8c8d';c.lineWidth=10;c.beginPath();c.moveTo(-r*.6,-r*.5);c.lineTo(r*.25,-r*.5);c.lineTo(r*.25,-r*.05);c.stroke();
   c.strokeStyle='#c0392b';c.lineWidth=5;c.beginPath();c.moveTo(-r*.55,-r*.78);c.lineTo(-r*.05,-r*.78);c.stroke();
   if(!right){for(let i=0;i<3;i++){c.fillStyle='#2e86c1';c.beginPath();c.ellipse(r*.25,r*.25+i*r*.3,6,10,0,0,7);c.fill()}}break}
@@ -317,58 +330,81 @@ function render(){
  LEVELS.forEach((l,i)=>{const b=document.createElement('button');b.textContent=(i+1)+'. '+l.name.split('·')[1].trim();
   b.disabled=i>=unlocked;b.className=i===level?'on':'';b.onclick=()=>start(i);$('controls').appendChild(b)});
  const mk=(label,fn,dis)=>{const b=document.createElement('button');b.textContent=label;b.disabled=!!dis;b.onclick=fn;$('controls').appendChild(b);return b};
+ $('bubble').style.visibility=paused?'hidden':'visible'; // no hint-reading while paused
  mk(hints>0?'📣 Ask the stallholder ('+hints+')':'Stallholder is busy closing',shout,hints<=0||done);
- mk(paused?'▶ Resume':'⏸ Pause',()=>{paused=!paused;render()},done);
+ mk(paused?'▶ Resume':'⏸ Pause',togglePause,done);
  mk(muted?'🔇 Muted':'🔊 Sound',()=>{muted=!muted;render()});
  mk(calm?'Calm motion: on':'Calm motion: off',()=>{calm=!calm;render()});
  mk('↺ Restart stall',()=>start(level));
 }
+function togglePause(){if(done)return;paused=!paused;
+ if(paused)clockBase=secs;else clockT0=Date.now();render()}
 function start(i){level=i;found=new Set();wrong=0;hints=3;secs=0;done=false;paused=false;hintMark=null;wrongMark=null;
+ clockBase=0;clockT0=Date.now();cursor={x:-1,y:-1,side:0};
  $('bubble').style.display='none';$('msg').textContent='Find all '+LEVELS[i].diffs.length+' changes before the shutter comes down.';
  // the clock only rewrites the HUD line: rebuilding the buttons every
- // second would steal keyboard focus from whoever is tabbing through them
- clearInterval(timer);timer=setInterval(()=>{if(!paused&&!done){secs++;$('hud').textContent=hudText()}},1000);render()}
+ // second would steal keyboard focus from whoever is tabbing through them;
+ // elapsed time comes from timestamps so a busy tab cannot lose seconds
+ clearInterval(timer);timer=setInterval(()=>{if(!paused&&!done){
+  secs=Math.max(secs,clockBase+Math.floor((Date.now()-clockT0)/1000));
+  $('hud').textContent=hudText()}},250);render()}
 function pick(side,x,y){
  if(paused||done)return;cursor={side,x,y};
  const L=LEVELS[level];let bestI=-1,bestD=1e9;
+ // hit radius 1.4r: several drawings (sign, light string, net) are wider
+ // than r, and clicking their visible ends must not count as a miss
  L.diffs.forEach((d,i)=>{if(found.has(i))return;const dist=Math.hypot(d.x-x,(d.y-y)*H/W);
-  if(dist<d.r*1.15&&dist<bestD){bestD=dist;bestI=i}});
+  if(dist<d.r*1.4&&dist<bestD){bestD=dist;bestI=i}});
  if(bestI>=0){found.add(bestI);hintMark=null;beep(880,.18);setTimeout(()=>beep(1174,.2),90);
   $('msg').textContent='✓ Ticked off: '+L.diffs[bestI].cat+' ('+found.size+'/'+L.diffs.length+')';
-  if(found.size===L.diffs.length){done=true;const score=secs; // wrong clicks already added their +5s to the clock
+  if(found.size===L.diffs.length){done=true;const score=Math.max(1,secs); // wrong clicks already added their +5s to the clock
    if(!(best[level]>0)||score<best[level])best[level]=score;
    unlocked=Math.max(unlocked,Math.min(3,level+2));save();beep(659,.3);
    $('msg').textContent=level===2?'🎉 Market closed! All three stalls ticked off.':'🎉 Shutter down — stall complete in '+score+'s. Next stall unlocked!'}}
  else{ // already-found clicks are free; only true misses cost time
-  const already=L.diffs.some((d,i)=>found.has(i)&&Math.hypot(d.x-x,(d.y-y)*H/W)<d.r*1.15);
+  const already=L.diffs.some((d,i)=>found.has(i)&&Math.hypot(d.x-x,(d.y-y)*H/W)<d.r*1.4);
   if(already){$('msg').textContent='Already ticked off.'}
-  else{wrong++;secs+=5;wrongMark={side,x,y};beep(196,.2);
+  else{wrong++;secs+=5;clockBase+=5;wrongMark={side,x,y};beep(196,.2);
    $('msg').textContent='✗ Not a change — +5 seconds.';
    if(!calm){document.body.style.transform='translateX(3px)';setTimeout(()=>document.body.style.transform='',90)}
-   setTimeout(()=>{wrongMark=null;render()},900)}}
+   const mark=wrongMark; // only this cross's own timer may clear it
+   setTimeout(()=>{if(wrongMark===mark){wrongMark=null;render()}},900)}}
  render()}
 function shout(){
  if(hints<=0||done||paused)return;
  const rest=LEVELS[level].diffs.map((d,i)=>i).filter(i=>!found.has(i));if(!rest.length)return;
  hints--;const d=LEVELS[level].diffs[rest[Math.floor(Math.random()*rest.length)]];
- const text=SHOUTS[(3-hints)%SHOUTS.length].replace('{area}',areaOf(d)).replace('{cat}',d.cat.toLowerCase());
+ const text=SHOUTS[shouts++%SHOUTS.length].replace('{area}',areaOf(d)).replace('{cat}',d.cat.toLowerCase());
  const b=$('bubble');b.textContent='📣 Stallholder: “'+text+'”';b.style.display='block';beep(523,.15);
- hintMark={side:0,x:Math.min(.94,Math.max(.06,d.x+(Math.random()<.5?-.16:.16))),y:Math.max(.08,d.y-.16)};
- render();setTimeout(()=>{hintMark=null;render()},calm?2200:1400)}
+ // y floor .19 keeps the whole arrow (drawn 46-72px above the mark) on canvas
+ hintMark={side:0,x:Math.min(.94,Math.max(.06,d.x+(Math.random()<.5?-.16:.16))),y:Math.max(.19,d.y-.16)};
+ render();const mark=hintMark;
+ setTimeout(()=>{if(hintMark===mark){hintMark=null;render()}},calm?2200:1400)}
 ['left','right'].forEach((id,side)=>{const cv=$(id);
  cv.addEventListener('pointerdown',e=>{if(e.button===2)return;const r=cv.getBoundingClientRect();
   pick(side,(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height)});
  cv.addEventListener('contextmenu',e=>e.preventDefault())});
 document.addEventListener('keydown',e=>{
  if(e.target.tagName==='BUTTON'&&(e.key==='Enter'||e.key===' '))return;
- const step=e.shiftKey?.02:.045,k=e.key.toLowerCase();if(cursor.x<0){cursor.x=.5;cursor.y=.5}
+ if(e.metaKey||e.ctrlKey||e.altKey)return; // leave browser shortcuts alone
+ const step=e.shiftKey?.02:.045,k=e.key.toLowerCase();
+ // first keypress only places the magnifier; it must not judge a guess
+ let justPlaced=false;
+ if(cursor.x<0&&(k.startsWith('arrow')||'wasdqe'.includes(k)||k==='enter'||k===' ')){
+  cursor.x=.5;cursor.y=.5;justPlaced=true;
+  $('msg').textContent='Magnifier placed — move it with the arrow keys, Enter checks.'}
  if(k==='arrowleft'||k==='a')cursor.x=Math.max(0,cursor.x-step);
  else if(k==='arrowright'||k==='d')cursor.x=Math.min(1,cursor.x+step);
  else if(k==='arrowup'||k==='w')cursor.y=Math.max(0,cursor.y-step);
  else if(k==='arrowdown'||k==='s')cursor.y=Math.min(1,cursor.y+step);
- else if(k==='tab'){e.preventDefault();cursor.side=1-cursor.side}
- else if(k==='enter'||k===' '){e.preventDefault();pick(cursor.side,cursor.x,cursor.y);return}
+ else if(k==='q'||k==='e')cursor.side=1-cursor.side; // Tab stays free for button focus
+ else if(k==='enter'||k===' '){e.preventDefault();
+  if(justPlaced){render();return}
+  pick(cursor.side,cursor.x,cursor.y);return}
  else if(k==='h'){shout();return}
+ else if(k==='p'){togglePause();return}
+ else if(k==='m'){muted=!muted;render();return}
+ else if(k==='c'){calm=!calm;render();return}
  else if(k==='r'){start(level);return}
  else if(k>='1'&&k<='3'){const i=+k-1;if(i<unlocked)start(i);return}
  else return;
